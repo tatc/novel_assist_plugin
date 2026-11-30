@@ -39,6 +39,7 @@
 // @match        https://piaotian.bestzhufu.com/*
 // @match        https://tuoverse.com/*
 // @match        https://www.shiziks.com/*
+// @match        https://m.hzrz.net/*
 // @require      http://cdn.bootcss.com/jquery/1.8.3/jquery.min.js
 // @grant        GM_addStyle
 // @run-at       document-start
@@ -63,6 +64,7 @@
             title: "",
             article: "",
             turn: "",
+            isCheck: true, //  是否校验网页是否加载完整 默认false
             describe: ``,
         },
         {
@@ -71,6 +73,7 @@
             sign: "po18",
             title: "",
             article: "",
+            isCheck: false,
         },
         {
             index: 3, // 13
@@ -78,6 +81,7 @@
             sign: "rourouwu",
             title: "#nr_title",
             article: "#nr1",
+            isCheck: false,
         },
         {
             index: 4,
@@ -85,6 +89,7 @@
             sign: "wodeshubao",
             title: "",
             article: "",
+            isCheck: false,
         },
         {
             index: 5,
@@ -92,6 +97,7 @@
             sign: "dameishuwang",
             title: "",
             article: "",
+            isCheck: false,
         },
         {
             index: 6,
@@ -99,6 +105,7 @@
             sign: "52shuku",
             title: "",
             article: "",
+            isCheck: false,
         },
         {
             index: 7,
@@ -107,6 +114,7 @@
             title: ".ml_header h2",
             article: "#ml_imgs",
             turn: ".ml_x a",
+            isCheck: false,
         },
         {
             index: 8,
@@ -122,6 +130,7 @@
             sign: "fushu",
             title: "",
             article: "",
+            isCheck: false,
             describe: `福书网批量获取作品列表`
         },
         {
@@ -131,6 +140,7 @@
             title: ".title1",
             article: "#chaptercontent",
             turn: "#pb_next",
+            isCheck: false,
         },
         {
             index: 10,
@@ -138,6 +148,7 @@
             sign: "yuzhengong",
             title: "",
             article: "",
+            isCheck: false,
             describe: `正文第一行可能是 第n节 (第n/m页) 也可能是 第n章 文章名 会有一章节不在同一页面的情况`,
         },
         {
@@ -146,6 +157,7 @@
             sign: "bikuxs",
             title: "",
             article: "",
+            isCheck: false,
             describe: ``,
         },
         {
@@ -154,6 +166,7 @@
             sign: "baishuwu",
             title: "",
             article: "",
+            isCheck: false,
             describe: ``,
         },
         {
@@ -162,6 +175,7 @@
             sign: "22shuqu",
             title: "",
             article: "",
+            isCheck: false,
             describe: ``,
         },
         {
@@ -170,6 +184,7 @@
             sign: "piaotianapp",
             title: "",
             article: "",
+            isCheck: false,
             describe: ``,
         },
         {
@@ -178,6 +193,7 @@
             sign: "vipsalary",
             title: "",
             article: "",
+            isCheck: false,
             describe: ``,
         },
         {
@@ -186,6 +202,7 @@
             sign: "yimixs",
             title: "",
             article: "",
+            isCheck: false,
             describe: ``,
         },
         {
@@ -195,6 +212,7 @@
             title: "",
             article: "",
             turn: "",
+            isCheck: false,
             describe: ``,
         },
         {
@@ -204,6 +222,7 @@
             title: "",
             article: "",
             turn: "",
+            isCheck: false,
             describe: ``,
         },
         {
@@ -213,6 +232,7 @@
             title: ".novel",
             article: ".yd_text2",
             turn: "",
+            isCheck: false,
             describe: ``,
         },
         {
@@ -220,6 +240,7 @@
             url: "https://www.256wx.org/",
             sign: "256wx",
             title: "",
+            isCheck: false,
             article: "",
         },
         {
@@ -228,25 +249,38 @@
             sign: "piaotian",
             title: "",
             article: "",
+            isCheck: false,
         },
         {
             index: 22,
-            url: "https://tuoverse.com",
+            url: "https://tuoverse.com/",
             sign: "tuoverse",
             title: "",
             article: "",
             turn: "",
+            isCheck: false,
             describe: ``,
         },
         {
             index: 23,
-            url: "https://www.shiziks.com",
+            url: "https://www.shiziks.com/",
             sign: "shiziks",
             title: "",
             article: "",
             turn: "",
+            isCheck: false,
             describe: `按网页每页顶部的标题来做目录，如果目录中已经存在该标题，就跳过该标题，图标转换为文字`,
-        }
+        },
+        {
+            index: 24,
+            url: "https://m.hzrz.net/",
+            sign: "hzrz",
+            title: "",
+            article: "",
+            turn: "",
+            isCheck: true, // 开启加载完整性校验
+            describe: `按网页每页顶部的标题来做目录`,
+        },
     ];
     /**
      * 是否可以翻页，默认可以
@@ -663,12 +697,8 @@
     }
 
     function copyInit() {
-        // 海棠的开启加载完整性校验
-        if (checkout() == 1) {
-            copyContent(getCopyText(checkout(), true));
-        } else {
-            copyContent(getCopyText(checkout()));
-        }
+        copyContent(getCopyText(checkout()));
+
         if (Is_over) {
             turnPage(checkout());
         } else {
@@ -700,13 +730,13 @@
     /**
      * 获取文本内容
      * @param {number} index 网站序号
-     * @param {boolean} isCheck 是否校验网页是否加载完整
      * @returns {string} 获取网页文本内容
      */
-    function getCopyText(index, isCheck = false) {
+    function getCopyText(index) {
         let str = "",
             a = "",
-            b = "";
+            b = "",
+            matchArr = str.match(/第(\d+)节\s*\(第(\d+)\/(\d+)页\)/);
         switch (index) {
             case 1: // haitangtxt
                 a = $("#chaptertitle").text();
@@ -729,7 +759,7 @@
                         if (
                             text.includes("本章已阅读完毕") ||
                             text.includes("本章尚未完结") ||
-                            !isCheck
+                            !websiteObj[index - 1].isCheck
                         ) {
                             Is_over = true;
                         }
@@ -747,7 +777,7 @@
                     .replace(`<br />`, ``);
                 str = " _目录_  【 " + a + " 】" + b;
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -756,7 +786,7 @@
                 b = $("#nr1")[0].innerText.replace("    ", "\n   ");
                 str = " _目录_  【 " + a.trim() + " 】" + b;
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -794,7 +824,7 @@
                     }
                 });
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -806,7 +836,7 @@
                     .replace(`<br />`, `\n`).replaceAll('    ', '\t').trim();
                 str = matchChapter(b);
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -818,7 +848,7 @@
                 str = b.slice(0, b.indexOf("目录 上一页 下一页 尾页")).trimStart();
                 str = "\n\n　　" + str.replaceAll("　　", "\n\n　　").replace(/\n{3,}/g, "\n\n");
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -841,13 +871,13 @@
                 }
                 str = "\n\n　　" + str.replaceAll("　　", "\n\n　　");
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
             case 10:
                 str = htmlToPlainTextForNotepad($('#chaptercontent')[0].innerHTML);
-                let matchArr = str.match(/第(\d+)节\s*\(第(\d+)\/(\d+)页\)/);
+                matchArr = str.match(/第(\d+)节\s*\(第(\d+)\/(\d+)页\)/);
                 // 如果第一行只有第n节标题，就从文章内提取章节名
                 if (matchArr) {
                     str = matchChapter(str.replace(matchArr[0], ""));
@@ -863,7 +893,7 @@
                 }
 
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -872,7 +902,7 @@
                 a = htmlToPlainTextForNotepad($("#content")[0].innerHTML);
                 str = matchChapter(a);
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].sCheck) {
                     Is_over = true;
                 }
                 break;
@@ -910,7 +940,7 @@
                     }
                 }
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -928,7 +958,7 @@
 
                 str = matchChapter(a + '\n\n').replace(/\n{3,}/g, "\n\n");
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -969,7 +999,7 @@
                 }
 
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -983,7 +1013,7 @@
                 }
                 str = " _目录_  【 " + a.trim() + " 】" + matchChapter(b);
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -1003,7 +1033,7 @@
                     if (
                         text.includes("本章已阅读完毕") ||
                         text.includes("本章尚未完结") ||
-                        !isCheck
+                        !websiteObj[index - 1].isCheck
                     ) {
                         Is_over = true;
                     }
@@ -1024,7 +1054,7 @@
                 str = "\n _目录_  【 " + a.trim() + " 】" + "\n\n" + matchChapter(b);
 
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -1034,7 +1064,7 @@
                 str = "\n _目录_  【 " + a.trim() + " 】" + "\n" + b;
 
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -1044,7 +1074,7 @@
                 b = b.slice(0, b.indexOf(`<div class="page">`)).trimStart();
                 str = matchChapter(htmlToPlainTextForNotepad(b));
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -1055,7 +1085,7 @@
 
                 str = matchChapter(htmlToPlainTextForNotepad(b));
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -1070,7 +1100,7 @@
 
                 str = matchChapter(htmlToPlainTextForNotepad(b));
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -1105,9 +1135,35 @@
                 }
 
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
+                break;
+            case 24: // hzrz
+                a = $('.nr_function h1')[0].innerText;
+                b = '\t' + htmlToPlainTextForNotepad($('#novelcontent')[0].innerHTML.replace("《关闭小说畅读模式体验更好》", "").replaceAll("&nbsp;", ""));
+                Is_over = false;
+                // 剪裁底部无关正文内容
+                ["【本章阅读完毕", "内容未完，下一页继续阅读"].forEach(item => {
+                    if (b.includes(item)) {
+                        b = b.slice(0, b.indexOf(item));
+                        Is_over = true;
+                    }
+                })
+                // 提取章节编号
+                matchArr = a.match(RegExpChapterNum);
+                if (matchArr) {
+                    // matchArr[1], matchArr[2]
+                    if (matchArr[1] == 1) {
+                        // 剪裁章节编号
+                        str = " _目录_  【 " + a.replace(RegExpChapterNumRemove, "") + " 】 \n\n" + b;
+                    } else {
+                        str = "\n" + b;
+                    }
+                } else {
+                    str = " _目录_  【 " + a.trim() + " 】 \n\n" + b;
+                }
+
                 break;
             //  case 9:
             //   break;
@@ -1131,7 +1187,7 @@
                 }
                 str = " _目录_  【 " + a.trim() + " 】" + htmlToPlainTextForNotepad(b);
                 Is_over = false;
-                if (!isCheck) {
+                if (!websiteObj[index - 1].isCheck) {
                     Is_over = true;
                 }
                 break;
@@ -1335,6 +1391,9 @@
                 break;
             case 23: // shiziks
                 $("#next")[0].click();
+                break;
+            case 24: // hzrz
+                $(".page_chapter a")[3].click();
                 break;
 
             // case 9:
@@ -1761,6 +1820,17 @@
         return `<b icon="${key}" style="border-bottom: 3px solid #ffff00a1;">${val}</b>`;
     }
 
+    /**
+     * 提取章节编号正则表达式
+     * 兼容以下格式： (2 / 3) (2/3) （2 / 3）
+     */
+    const RegExpChapterNum = /[（(]\s*(\d+)\s*\/\s*(\d+)\s*[）)]/;
+    /**
+     * 剪裁章节编号正则表达式
+     * 兼容以下格式：
+(2 / 3) (2/3) （2 / 3） (第2/3页) (第2页) （第2/3页）（第2页）
+     */
+    const RegExpChapterNumRemove = /\s*[（(]\s*(?:第?\d+\s*\/\s*\d+页?|第?\d+页?)\s*[）)]\s*$/;
     // 字典样式
     const DictStyle = ' : ';
     // 图标图片
