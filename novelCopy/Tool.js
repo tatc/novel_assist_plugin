@@ -304,6 +304,7 @@
     window.addEventListener("load", () => {
         // vivaldi read model add btn
         listenReadModel();
+        getLocalStorage("Original_content") ? operateLocalStorage('Original_content') : null;
         init();
     });
 
@@ -379,7 +380,7 @@
         box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);z-index: 9000;
         opacity: 1;transition: opacity 0.3s ease-in-out;
         user-select:none;cursor: pointer;opacity: 0.5;
-    `;
+         `;
         btn.value = "next";
         btn.textContent = getLocalStorage("Is_save") ? "copy" : "next";
         btn.onclick = () => nextPage(getLocalStorage("Is_save"));
@@ -617,7 +618,7 @@
             }
             // 复制全文
             if (e.target === document.getElementById("novel_copy")) {
-                let novel = getLocalStorage("novel_content");
+                let novel = '\n ' + getLocalStorage("novel_content").trim() + '\n';
                 if (novel) {
                     if (window.location.protocol === "https:") {
                         navigator.clipboard
@@ -638,13 +639,22 @@
                 // 福书网
                 if (checkout() == 8) {
                     // 批量获取excel  作者	作品 链接
-                    let arr = document.getElementsByClassName("list-content");
+                    let arr = document.querySelectorAll(".news_list tbody li a");
+
                     let links = [];
                     [...arr].forEach((e, i) => {
-                        // 作者	作品 链接
-                        let author = e.children[2].innerText.replace('作者：', '');
-                        let novel = e.children[0].innerText;
-                        let href = e.children[0].parentNode.offsetParent.href;
+                        // 作者	作品 链接 
+                        let author = '', novel = '', href = '';
+                        if (e.childNodes[1].nodeName == "DIV") {
+                            author = e.childNodes[1].children[2].innerText.replace('作者：', '');
+                            novel = e.childNodes[1].children[0].innerText;
+                            href = e.href;
+                        } else {
+                            author = e.childNodes[2].innerText.replace('作者：', '');
+                            novel = e.childNodes[1].textContent;
+                            href = e.href;
+                        }
+
 
                         links.push({ author, title: novel, url: href });
                     });
@@ -683,16 +693,27 @@
         // 图标转换为文字
         if (checkout() == 23) {
             icon_to_word($("#chapter-content")[0], shiziksIconObj, 'img', 'src', [window.location.origin + '/asset/fonts/', '.png']);
-            // 替换拼音
-            if (getLocalStorage("Is_pinyin")) {
-                $("#chapter-content")[0].innerHTML = replacePinyinAbbreviations($("#chapter-content")[0].innerHTML);
-            }
         }
         // 替换拼音
         if (getLocalStorage("Is_pinyin")) {
-            document.querySelectorAll("p").forEach((e) => {
-                e.innerText = replacePinyinAbbreviations(e.innerText);
-            });
+            if (checkout() == 23) {
+                getLocalStorage("Original_content") ? null : operateLocalStorage("Original_content", $("#chapter-content")[0].innerHTML);
+                $("#chapter-content")[0].innerHTML = replacePinyinAbbreviations($("#chapter-content")[0].innerHTML);
+            }
+            else if (checkout() == 24) {
+                getLocalStorage("Original_content") ? null : operateLocalStorage("Original_content", $("#novelcontent")[0].innerHTML);
+                $("#novelcontent")[0].innerHTML = replacePinyinAbbreviations($("#novelcontent")[0].innerHTML);
+            } else {
+                document.querySelectorAll("p").forEach((e) => {
+                    e.innerText = replacePinyinAbbreviations(e.innerText);
+                });
+            }
+        } else {
+            if (checkout() == 23) {
+                getLocalStorage("Original_content") ? $("#chapter-content")[0].innerHTML = getLocalStorage("Original_content") : null;
+            } else if (checkout() == 24) {
+                getLocalStorage("Original_content") ? $("#novelcontent")[0].innerHTML = getLocalStorage("Original_content") : null;
+            }
         }
     }
 
@@ -1156,12 +1177,12 @@
                     // matchArr[1], matchArr[2]
                     if (matchArr[1] == 1) {
                         // 剪裁章节编号
-                        str = " _目录_  【 " + a.replace(RegExpChapterNumRemove, "") + " 】 \n\n" + b;
+                        str = "\n _目录_  【 " + a.replace(RegExpChapterNumRemove, "") + " 】 \n\n" + b;
                     } else {
                         str = "\n" + b;
                     }
                 } else {
-                    str = " _目录_  【 " + a.trim() + " 】 \n\n" + b;
+                    str = "\n _目录_  【 " + a.trim() + " 】 \n\n" + b;
                 }
 
                 break;
